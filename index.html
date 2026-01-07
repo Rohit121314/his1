@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <title>Interactive Historical Timeline</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        .page-section {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .page-section.active {
+            display: block;
+        }
+        
+        /* Login Page Styles */
+        .login-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 30px 90px rgba(0,0,0,0.3);
+            max-width: 450px;
+            width: 100%;
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-guest {
+            width: 100%;
+            padding: 1rem;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-guest:hover {
+            background: #f7fafc;
+            transform: translateY(-2px);
+        }
+        
+        /* Captcha Grid Styles */
+        .captcha-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            max-width: 100%;
+        }
+        
+        .captcha-box {
+            width: 100%;
+            padding-bottom: 100%;
+            position: relative;
+            background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+            border-radius: 8px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .captcha-box:hover {
+            transform: scale(0.98);
+        }
+        
+        .captcha-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            user-select: none;
+        }
+        
+        /* Loading Page Styles */
+        .loading-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 6px solid rgba(255, 255, 255, 0.2);
+            border-top: 6px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 2rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-align: center;
+            animation: pulse-text 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-text {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .loading-bar {
+            width: 300px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 2rem;
+        }
+        
+        .loading-bar-fill {
+            height: 100%;
+            background: white;
+            border-radius: 10px;
+            animation: loadBar 2s ease-in-out;
+            width: 0%;
+        }
+        
+        @keyframes loadBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        /* Timeline Styles */
+        .timeline-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+            overflow-y: auto;
+            padding: 3rem 1rem;
+        }
+        
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            background: linear-gradient(to bottom, #ffffff, rgba(255,255,255,0.3));
+            height: 100%;
+            top: 0;
+        }
+        
+        .timeline-item {
+            opacity: 0;
+            transform: translateY(50px);
+            animation: fadeInUp 0.8s ease forwards;
+        }
+        
+        .timeline-item:nth-child(1) { animation-delay: 0.2s; }
+        .timeline-item:nth-child(2) { animation-delay: 0.4s; }
+        .timeline-item:nth-child(3) { animation-delay: 0.6s; }
+        .timeline-item:nth-child(4) { animation-delay: 0.8s; }
+        .timeline-item:nth-child(5) { animation-delay: 1s; }
+        .timeline-item:nth-child(6) { animation-delay: 1.2s; }
+        .timeline-item:nth-child(7) { animation-delay: 1.4s; }
+        .timeline-item:nth-child(8) { animation-delay: 1.6s; }
+        .timeline-item:nth-child(9) { animation-delay: 1.8s; }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .timeline-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        
+        .timeline-card:hover {
+            transform: scale(1.05) translateY(-10px);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+        }
+        
+        .timeline-dot {
+            width: 24px;
+            height: 24px;
+            background: white;
+            border: 4px solid #667eea;
+            border-radius: 50%;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+            }
+            50% {
+                box-shadow: 0 0 0 12px rgba(102, 126, 234, 0.1);
+            }
+        }
+        
+        .timeline-connector {
+            position: absolute;
+            height: 2px;
+            background: white;
+            top: 50%;
+            width: 50px;
+        }
+        
+        .timeline-connector-left {
+            right: 100%;
+            margin-right: 2rem;
+        }
+        
+        .timeline-connector-right {
+            left: 100%;
+            margin-left: 2rem;
+        }
+        
+        .image-placeholder {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .image-icon {
+            font-size: 4rem;
+            opacity: 0.9;
+        }
+        
+        .year-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .logout-btn {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 0.75rem 1.5rem;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        
+        .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.3);
+        }
+
+
+        /* Basic Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Georgia', serif;
+}
+
+/* Loader Container */
+#loader {
+    position: fixed;
+    width: 100%;
+    height: 100vh;
+    background-color: #7B002C; /* Nepalese Crimson */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    transition: opacity 0.5s ease;
+}
+
+.loader-content {
+    text-align: center;
+    color: #FFD700; /* Gold */
+}
+
+/* Spinner Animation */
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid rgba(255, 215, 0, 0.3);
+    border-top: 5px solid #FFD700;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+h1 {
+    font-size: 2rem;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+/* Hide main content until loaded */
+#main-content {
+    padding: 50px;
+    background-color: #f4f4f4;
+    min-height: 100vh;
+    display: none; /* Hidden by default */
+}
+    
+    /* This goes in your <style> section */
+.timeline-item {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Default: 2 columns */
+  gap: 2rem;
+}
+
+/* Mobile Adjustment */
+@media (max-width: 768px) {
+  .timeline-item {
+    grid-template-columns: 1fr; /* Change to 1 column on phones */
+    gap: 1.5rem;
+  }
+  
+  .timeline-dot {
+    display: none; /* Often dots look messy on mobile, you can hide them */
+  }
+}
+    
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+    
+    <div id="loader">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <h1>History of Nepal</h1>
+            <p>Unfolding the ages.......</p>
+        </div>
+    </div>
+
+  
+    </main><!-- Login Page -->
+  <div id="login-page" class="page-section active">
+   <div class="login-container">
+    <div class="login-card">
+     <div style="text-align: center; margin-bottom: 2rem;">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">
+       🕰️
+      </div>
+      <h1 id="login-title" style="font-size: 2rem; font-weight: 800; color: #2d3748; margin-bottom: 0.5rem;">Welcome To social Easy Notes</h1>
+      <p id="login-subtitle" style="color: #718096; font-size: 1rem;">Sign in to view the historical timeline</p>
+     </div>
+     <form id="login-form"><label for="email" style="display: block; color: #4a5568; font-weight: 600; margin-bottom: 0.5rem;">Gmail Address</label> <input type="email" id="email" class="input-field" placeholder="example@gmail.com" required>
+      <div id="email-error" style="color: #e53e3e; font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 1rem; display: none;">
+       Please enter a valid Gmail address (@gmail.com)
+      </div><label for="password" style="display: block; color: #4a5568; font-weight: 600; margin-bottom: 0.5rem;">Password</label> <input type="password" id="password" class="input-field" placeholder="Enter your password" required minlength="1">
+      <div id="password-error" style="color: #e53e3e; font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 1rem; display: none;">
+       Password is required
+      </div><button type="submit" class="btn-primary">Sign In</button>
+     </form>
+     <div style="text-align: center; margin: 1.5rem 0; color: #a0aec0; font-size: 0.9rem;">
+      OR
+     </div>
+     <div style="margin-bottom: 1rem;"><label for="refer-code" style="display: block; color: #4a5568; font-weight: 600; margin-bottom: 0.5rem;">Referral Code (Optional for Guest)</label> <input type="text" id="refer-code" class="input-field" placeholder="Enter referral code">
+      <div id="refer-error" style="color: #e53e3e; font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 1rem; display: none;">
+       Invalid referral code. Please use code: 112233
+      </div>
+     </div><button id="guest-btn" class="btn-guest">Continue as Guest 👤</button>
+    </div>
+   </div>
+  </div><!-- Verification Page -->
+  <div id="verification-page" class="page-section">
+   <div class="login-container">
+    <div class="login-card">
+     <div style="text-align: center; margin-bottom: 2rem;">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">
+       🤖
+      </div>
+      <h1 style="font-size: 2rem; font-weight: 800; color: #2d3748; margin-bottom: 0.5rem;">Human Verification</h1>
+      <p style="color: #718096; font-size: 1rem;">Please verify you are human to continue</p>
+     </div>
+     <div style="background: #f7fafc; border-radius: 16px; padding: 2rem; margin-bottom: 2rem; border: 2px solid #e2e8f0;">
+      <p style="color: #4a5568; font-size: 1.1rem; text-align: center; margin-bottom: 1.5rem; font-weight: 600;">Select all images with <span style="color: #667eea;">traffic lights</span></p>
+      <div class="captcha-grid">
+       <div class="captcha-box" data-correct="false"><span class="captcha-icon">🚗</span>
+       </div>
+       <div class="captcha-box" data-correct="true"><span class="captcha-icon">🚦</span>
+       </div>
+       <div class="captcha-box" data-correct="false"><span class="captcha-icon">🏠</span>
+       </div>
+       <div class="captcha-box" data-correct="false"><span class="captcha-icon">🌳</span>
+       </div>
+       <div class="captcha-box" data-correct="true"><span class="captcha-icon">🚦</span>
+       </div>
+       <div class="captcha-box" data-correct="false"><span class="captcha-icon">🚌</span>
+       </div>
+       <div class="captcha-box" data-correct="false"><span class="captcha-icon">⛽</span>
+       </div>
+       <div class="captcha-box" data-correct="false"><span class="captcha-icon">🏢</span>
+       </div>
+       <div class="captcha-box" data-correct="true"><span class="captcha-icon">🚦</span>
+       </div>
+      </div>
+      <div style="text-align: center; margin-bottom: 1rem;">
+       <p style="color: #718096; font-size: 0.875rem;">✅ Check by Rohit</p>
+      </div>
+     </div><button id="verify-btn" class="btn-primary" disabled style="opacity: 0.5; cursor: not-allowed;">Verify &amp; Continue</button>
+     <div id="captcha-error" style="color: #e53e3e; font-size: 0.875rem; text-align: center; margin-top: 1rem; display: none;">
+      Please select all traffic lights to continue
+     </div>
+    </div>
+   </div>
+  </div><!-- Loading Page -->
+  <div id="loading-page" class="page-section">
+   <div class="loading-container">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">
+     Loading Timeline...
+    </div>
+    <div class="loading-bar">
+     <div class="loading-bar-fill"></div>
+    </div>
+   </div>
+  </div><!-- Timeline Page -->
+  <div id="timeline-page" class="page-section"><button id="logout-btn" class="logout-btn">Logout</button>
+   <div class="timeline-container w-full h-full">
+    <div class="max-w-6xl mx-auto">
+     <h1 id="main-title" class="text-center text-white mb-16 relative z-10" style="font-size: 3rem; font-weight: 800; text-shadow: 0 4px 20px rgba(0,0,0,0.3);">ALL BANSHA TIMELINE <h6>Easy way to learn with Rohit</h6></h1>
+   <div class="relative">
+      <div class="timeline-line"></div><!-- Event 1 - Left -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-right"></div>
+        <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background2.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-1">
+         1500-1000BC (prachin kal 521year)
+        </div>
+        <h3 id="title-1" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Gopal </h3>
+        <p id="desc-1" style="color: #4a5568; line-height: 1.6;">  प्रथम राजा भुक्तमान <br> अन्तिम राजा यक्ष गुप्त <br>मुख्य पेशा: गाईपालन (ग्वाला) <br>राजधानी: मातातीर्थ (काठमाडौँ) </p>
+       </div>
+       <div></div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 2 - Right -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div></div>
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-left"></div>
+        <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background3.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-2">
+        gopal bansha sangai
+        </div>
+        <h3 id="title-2" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Mahishpal</h3>
+        <p id="desc-2" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: वरसिंह <br>
+
+अन्तिम राजा: भुवन सिंह<br>
+
+राजधानी: मातातीर्थ (काठमाडौँ)<br>
+
+मुख्य पेशा: भैँसीपालन (महिष = भैँसी, पाल = पाल्ने)</p>
+       </div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 3 - Left -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-right"></div>
+        <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background4.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-3">
+        300AD samma
+        </div>
+        <h3 id="title-3" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Kirat</h3>
+        <p id="desc-3" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: यलम्बर
+
+अन्तिम राजा: गस्ती <br>
+
+राजधानी: सुरुमा गोकर्ण, पछि शंखमूल (काठमाडौँ)<br>
+
+मुख्य पेशा: सिकार, कृषि र व्यापार</p>
+       </div>
+       <div></div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 4 - Right -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div></div>
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-left"></div>
+        <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background5.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-4">
+        300-936 BS 
+        </div>
+        <h3 id="title-4" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Som</h3>
+        <p id="desc-4" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: निमिष
+
+अन्तिम राजा: भास्कर वर्मा<br>
+
+राजधानी: मातातीर्थ (पछि केही समय गोकर्णमा पनि रहेको)<br>
+
+वंशको नाम: चन्द्रमाको नाम 'सोम' बाट यस वंशको नाम 'सोम वंश' रहन गएको हो।</p>
+       </div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 5 - Left -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-right"></div>
+       <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background6.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-5">
+         ~1257 BS - 1826 BS
+        </div>
+        <h3 id="title-5" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Surya</h3>
+        <p id="desc-5" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: भूमि वर्मा<br>
+
+अन्तिम राजा: विजयकामदेव<br>
+
+प्रख्यात राजाहरू: मानदेव (प्रथम ऐतिहासिक राजा), अंशुवर्मा, र नरेन्द्रदेव।<br>
+
+राजधानी: मानगृह (मानदेवको पालामा) र कैलाशकुट भवन (अंशुवर्माको पालामा)।</p>
+       </div>
+       <div></div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 6 - Right -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div></div>
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-left"></div>
+       <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background7.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-6">
+        1616 BS – 2065 BS
+        </div>
+        <h3 id="title-6" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Thakuri</h3>
+        <p id="desc-6" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: भाष्कर देव<br>
+
+अन्तिम राजा: शंकर देव<br>
+
+राजधानी: सुरुमा काठमाडौँ (कान्तिपुर) र पछि नुवाकोट।<br>
+
+नेपाल संवत्: राजा राघव देवले आफ्नो शासनकालमा सन् ८७९ अक्टोबर २० देखि 'नेपाल संवत्' को सुरुवात गरेका थिए।</p>
+       </div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 7 - Left -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-right"></div>
+       <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background8.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-7">
+       1903 BS – 2007 BS
+        </div>
+        <h3 id="title-7" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Lichavi</h3>
+        <p id="desc-7" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: जयदेव प्रथम (तर ऐतिहासिक प्रमाणका आधारमा मानदेवलाई पहिलो प्रमाणित राजा मानिन्छ)।<br>
+
+अन्तिम राजा: जयकामदेव।<br>
+
+प्रमुख शासकहरू: मानदेव, अंशुवर्मा, र नरेन्द्रदेव।<br>
+
+राजधानी: मानगृह (मानदेवको समयमा) र कैलाशकुट भवन (अंशुवर्माको समयमा)।</p>
+       </div>
+       <div></div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 8 - Right -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div></div>
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-left"></div>
+      <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background9.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-8">
+         2007
+        </div>
+        <h3 id="title-8" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Malla</h3>
+        <p id="desc-8" style="color: #4a5568; line-height: 1.6;">प्रथम राजा: अरिदेव मल्ल (जसले 'मल्ल' उपाधि पहिलो पटक प्रयोग गरे)<br>
+
+
+अन्तिम राजाहरू: जयप्रकाश मल्ल (कान्तिपुर), तेज नरसिंह मल्ल (ललितपुर) र रणजित मल्ल (भक्तपुर)<br>
+
+राजधानी: सुरुमा भक्तपुर, पछि उपत्यका विभाजन भएपछि कान्तिपुर (काठमाडौँ), पाटन र भक्तपुर।<br>
+
+अर्थ र नाम: 'मल्ल' को अर्थ संस्कृतमा 'कुस्तीबाज' (Wrestler) हुन्छ। अरिदेव मल्ल कुस्ती खेलिरहेका बेला छोरा जन्मेको खबर पाएकाले छोराको नाम 'मल्ल' राखेको र त्यहीँबाट यो वंश सुरु भएको मानिन्छ।</p>
+       </div>
+       <div class="timeline-dot" style="top: 50%;"></div>
+      </div><!-- Event 9 - Left -->
+      <div class="timeline-item grid grid-cols-2 gap-8 mb-24 relative">
+       <div class="timeline-card relative">
+        <div class="timeline-connector timeline-connector-right"></div>
+       <div class="image-container" style="width: 100%; overflow: hidden; border-radius: 0.5rem; margin-bottom: 1rem;">
+  <img 
+    src="background10.jpg" 
+    alt="Fall of the Berlin Wall" 
+    style="width: 100%; height: auto; display: block; object-fit: cover;"
+  >
+</div>
+        <div class="year-badge" id="year-9">
+       1616 BS – 2065 BS (1903-2007 rana regime)
+        </div>
+        <h3 id="title-9" style="font-size: 1.5rem; font-weight: 700; color: #2d3748; margin-bottom: 0.75rem;">Shah</h3>
+        <p id="desc-9" style="color: #4a5568; line-height: 1.6;">प्रथम राजा (गोरखाका): द्रव्य शाह (वि.सं. १६१६ मा राजा भएका ) कुलमण्डल शाह<br>
+
+प्रथम राजा (एकीकृत नेपालका): पृथ्वीनारायण शाह<br>
+
+अन्तिम राजा: ज्ञानेन्द्र वीर विक्रम शाह<br>
+
+राजधानी: सुरुमा गोरखा, पछि एकीकरण पश्चात काठमाडौँ।</p>
+       </div>
+       <div></div>
+
+       </div><div class="max-w-6xl mx-auto mt-12 mb-20 relative z-10">
+    <div style="background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 2.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.3);">
+        
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <h2 style="font-size: 2.2rem; font-weight: 800; color: #2d3748; margin-bottom: 0.5rem;">
+                Constitution of Nepal: Fundamental Rights
+            </h2>
+            <div style="height: 4px; width: 100px; background: #667eea; margin: 0 auto; border-radius: 2px;"></div>
+        </div>
+        धारा १६	सम्मानपूर्वक बाँच्न पाउने हक<BR>
+            धारा १६	सम्मानपूर्वक बाँच्न पाउने हक <BR>
+धारा १७	स्वतन्त्रताको हक <BR>
+धारा १८	समानताको हक<BR>
+धारा १९	सञ्चारको हक <BR>
+धारा २०	न्याय सम्बन्धी हक <BR>
+धारा २१	अपराध पीडितको हक <BR>
+धारा २२	यातना विरुद्धको हक <BR>
+धारा २३	निवारक नजरबन्द विरुद्धको हक <BR>
+धारा २४	छुवाछूत तथा भेदभाव विरुद्धको हक <BR>
+धारा २५	सम्पत्तिको हक <BR>
+धारा २६	धार्मिक स्वतन्त्रताको हक <BR>
+धारा २७	सूचनाको हक <BR>
+धारा २८	गोपनीयताको हक <BR>
+धारा २९	शोषण विरुद्धको हक<BR> 
+धारा ३०	स्वच्छ वातावरणको हक <BR>
+धारा ३१	शिक्षा सम्बन्धी हक <BR>
+धारा ३२	भाषा तथा संस्कृतिको हक <BR>
+धारा ३३	रोजगारीको हक <BR>
+धारा ३४	श्रमको हक <BR>
+धारा ३५	स्वास्थ्य सम्बन्धी हक <BR>
+धारा ३६	खाद्य सम्बन्धी हक<BR>
+धारा ३७	आवासको हक <BR>
+धारा ३८	महिलाको हक <BR>
+धारा ३९	बालबालिकाको हक<BR>
+धारा ४०	दलितको हक <BR>
+धारा ४१	ज्येष्ठ नागरिकको हक<BR>
+धारा ४२	सामाजिक न्यायको हक<BR>
+धारा ४३	सामाजिक सुरक्षाको हक <BR>
+धारा ४४	उपभोक्ताको हक <BR>
+धारा ४५	देश निकाला विरुद्धको हक <BR>
+धारा ४६	संवैधानिक उपचारको हक 
+
+        <div id="notes-content-area" style="min-height: 400px; color: #4a5568;">
+            
+            </div>
+
+    </div>
+</div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  
+  <script>
+
+
+    window.addEventListener("load", function() {
+    const loader = document.getElementById("loader");
+    const mainContent = document.getElementById("main-content");
+
+    // Small delay for a smoother visual transition
+    setTimeout(() => {
+        loader.style.opacity = "0";
+        
+        // Remove loader from display and show content
+        setTimeout(() => {
+            loader.style.display = "none";
+            mainContent.style.display = "block";
+        }, 500);
+    }, 6000); // 6 seconds delay
+});
+        const defaultConfig = {
+            background_color: "#667eea",
+            card_color: "#ffffff",
+            text_color: "#2d3748",
+            accent_color: "#764ba2",
+            font_family: "system-ui, -apple-system, sans-serif",
+            font_size: 16,
+            timeline_title: "Journey Through Time",
+            login_title: "Welcome",
+            login_subtitle: "Sign in to view the historical timeline",
+            event_1_year: "1969",
+            event_1_title: "Moon Landing",
+            event_1_description: "Neil Armstrong becomes the first human to walk on the moon, marking a giant leap for mankind and the pinnacle of space exploration.",
+            event_2_year: "1989",
+            event_2_title: "Fall of Berlin Wall",
+            event_2_description: "The Berlin Wall falls, symbolizing the end of the Cold War and reuniting families separated for decades.",
+            event_3_year: "2001",
+            event_3_title: "Digital Revolution",
+            event_3_description: "The dawn of the 21st century brings widespread internet adoption, transforming how we communicate and access information.",
+            event_4_year: "2010",
+            event_4_title: "Social Media Era",
+            event_4_description: "Social networks connect billions of people worldwide, reshaping culture, politics, and human interaction.",
+            event_5_year: "2020",
+            event_5_title: "AI Renaissance",
+            event_5_description: "Artificial intelligence enters mainstream consciousness, promising to revolutionize every aspect of human life.",
+            event_6_year: "1945",
+            event_6_title: "World War II Ends",
+            event_6_description: "The end of World War II brings peace to the world and begins a new era of international cooperation.",
+            event_7_year: "1991",
+            event_7_title: "Internet Goes Public",
+            event_7_description: "The World Wide Web becomes publicly available, beginning the information revolution.",
+            event_8_year: "2007",
+            event_8_title: "iPhone Launch",
+            event_8_description: "Apple revolutionizes mobile technology with the first iPhone, changing how we communicate forever.",
+            event_9_year: "2015",
+            event_9_title: "Climate Agreement",
+            event_9_description: "The Paris Agreement unites nations in the fight against climate change for future generations."
+        };
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function handleLogin(isGuest = false) {
+            showPage('verification-page');
+        }
+
+        function handleVerificationSuccess() {
+            showPage('loading-page');
+            
+            setTimeout(() => {
+                // Logged-in users see all 9 events
+                // Guest users with valid referral code also see all 9 events
+                const allEvents = document.querySelectorAll('.timeline-item');
+                allEvents.forEach(event => {
+                    event.style.display = 'grid';
+                });
+                
+                showPage('timeline-page');
+            }, 4000);
+        }
+
+        // Valid credentials
+        const VALID_EMAIL = 'user@gmail.com';
+        const VALID_PASSWORD = 'password123';
+        let hasValidReferralCode = false;
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const emailError = document.getElementById('email-error');
+            const passwordError = document.getElementById('password-error');
+            
+            let isValid = true;
+            
+            // Validate Gmail format
+            const emailValue = emailInput.value.trim().toLowerCase();
+            if (!emailValue.endsWith('@gmail.com')) {
+                emailError.textContent = 'Please enter a valid Gmail address (@gmail.com)';
+                emailError.style.display = 'block';
+                emailInput.style.borderColor = '#e53e3e';
+                isValid = false;
+            } else if (emailValue !== VALID_EMAIL) {
+                emailError.textContent = 'Invalid email. Use:like Rohit@gmail.com';
+                emailError.style.display = 'block';
+                emailInput.style.borderColor = '#e53e3e';
+                isValid = false;
+            } else {
+                emailError.style.display = 'none';
+                emailInput.style.borderColor = '#e2e8f0';
+            }
+            
+            // Validate Password
+            const passwordValue = passwordInput.value.trim();
+            if (passwordValue === '') {
+                passwordError.textContent = 'Password is required';
+                passwordError.style.display = 'block';
+                passwordInput.style.borderColor = '#e53e3e';
+                isValid = false;
+            } else if (passwordValue !== VALID_PASSWORD) {
+                passwordError.textContent = 'Invalid password. Use: Password';
+                passwordError.style.display = 'block';
+                passwordInput.style.borderColor = '#e53e3e';
+                isValid = false;
+            } else {
+                passwordError.style.display = 'none';
+                passwordInput.style.borderColor = '#e2e8f0';
+            }
+            
+            if (isValid) {
+                hasValidReferralCode = true; // Login users see all 9 events
+                handleLogin(false);
+            }
+        });
+
+        document.getElementById('guest-btn').addEventListener('click', function() {
+            const referCodeInput = document.getElementById('refer-code');
+            const referError = document.getElementById('refer-error');
+            const referCode = referCodeInput.value.trim();
+            
+            // Referral code is required to proceed
+            if (referCode === '') {
+                referError.textContent = 'Referral code is required to continue';
+                referError.style.display = 'block';
+                referCodeInput.style.borderColor = '#e53e3e';
+                return;
+            }
+            
+            // Validate referral code
+            if (referCode !== '12321') {
+                referError.textContent = 'Invalid referral code. Please use code: 12345';
+                referError.style.display = 'block';
+                referCodeInput.style.borderColor = '#e53e3e';
+                return;
+            }
+            
+            // Valid referral code entered
+            referError.style.display = 'none';
+            referCodeInput.style.borderColor = '#e2e8f0';
+            referCodeInput.value = '';
+            hasValidReferralCode = true; // Guest with valid referral code sees all 9 events
+            handleLogin(true);
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', function() {
+            showPage('login-page');
+            hasValidReferralCode = false;
+        });
+
+        // Captcha verification logic
+        const captchaBoxes = document.querySelectorAll('.captcha-box');
+        const verifyBtn = document.getElementById('verify-btn');
+        const captchaError = document.getElementById('captcha-error');
+        let selectedBoxes = new Set();
+
+        captchaBoxes.forEach(box => {
+            box.addEventListener('click', function() {
+                const isSelected = this.style.borderColor === 'rgb(102, 126, 234)';
+                
+                if (isSelected) {
+                    this.style.borderColor = 'transparent';
+                    this.style.transform = 'scale(1)';
+                    selectedBoxes.delete(this);
+                } else {
+                    this.style.borderColor = '#667eea';
+                    this.style.transform = 'scale(0.95)';
+                    selectedBoxes.add(this);
+                }
+                
+                checkCaptchaSelection();
+            });
+        });
+
+        function checkCaptchaSelection() {
+            const correctBoxes = document.querySelectorAll('.captcha-box[data-correct="true"]');
+            let allCorrectSelected = true;
+            let anyIncorrectSelected = false;
+
+            correctBoxes.forEach(box => {
+                if (!selectedBoxes.has(box)) {
+                    allCorrectSelected = false;
+                }
+            });
+
+            selectedBoxes.forEach(box => {
+                if (box.getAttribute('data-correct') === 'false') {
+                    anyIncorrectSelected = true;
+                }
+            });
+
+            if (allCorrectSelected && !anyIncorrectSelected && selectedBoxes.size === 3) {
+                verifyBtn.disabled = false;
+                verifyBtn.style.opacity = '1';
+                verifyBtn.style.cursor = 'pointer';
+                captchaError.style.display = 'none';
+            } else {
+                verifyBtn.disabled = true;
+                verifyBtn.style.opacity = '0.5';
+                verifyBtn.style.cursor = 'not-allowed';
+            }
+        }
+
+        verifyBtn.addEventListener('click', function() {
+            if (!this.disabled) {
+                handleVerificationSuccess();
+            } else {
+                captchaError.style.display = 'block';
+            }
+        });
+
+        async function onConfigChange(config) {
+            const fontFamily = config.font_family || defaultConfig.font_family;
+            const baseFontSize = config.font_size || defaultConfig.font_size;
+            const backgroundColor = config.background_color || defaultConfig.background_color;
+            const cardColor = config.card_color || defaultConfig.card_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+            const accentColor = config.accent_color || defaultConfig.accent_color;
+            
+            document.body.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+            
+            const containers = document.querySelectorAll('.timeline-container, .login-container, .loading-container');
+            containers.forEach(container => {
+                container.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${accentColor} 100%)`;
+            });
+            
+            const loginTitle = document.getElementById('login-title');
+            loginTitle.textContent = config.login_title || defaultConfig.login_title;
+            loginTitle.style.fontSize = `${baseFontSize * 1.5}px`;
+            loginTitle.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+            loginTitle.style.color = textColor;
+            
+            const loginSubtitle = document.getElementById('login-subtitle');
+            loginSubtitle.textContent = config.login_subtitle || defaultConfig.login_subtitle;
+            loginSubtitle.style.fontSize = `${baseFontSize}px`;
+            loginSubtitle.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+            
+            const mainTitle = document.getElementById('main-title');
+            mainTitle.textContent = config.timeline_title || defaultConfig.timeline_title;
+            mainTitle.style.fontSize = `${baseFontSize * 2}px`;
+            mainTitle.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+            
+            const cards = document.querySelectorAll('.timeline-card, .login-card');
+            cards.forEach(card => {
+                card.style.backgroundColor = cardColor;
+            });
+            
+            const buttons = document.querySelectorAll('.btn-primary, .year-badge');
+            buttons.forEach(btn => {
+                btn.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${accentColor} 100%)`;
+            });
+            
+            const guestBtn = document.querySelector('.btn-guest');
+            guestBtn.style.color = backgroundColor;
+            guestBtn.style.borderColor = backgroundColor;
+            
+            const logoutBtn = document.getElementById('logout-btn');
+            logoutBtn.style.color = backgroundColor;
+            
+            for (let i = 1; i <= 9; i++) {
+                const yearEl = document.getElementById(`year-${i}`);
+                const titleEl = document.getElementById(`title-${i}`);
+                const descEl = document.getElementById(`desc-${i}`);
+                
+                if (yearEl) {
+                    yearEl.textContent = config[`event_${i}_year`] || defaultConfig[`event_${i}_year`];
+                    yearEl.style.fontSize = `${baseFontSize * 0.9}px`;
+                    yearEl.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+                }
+                
+                if (titleEl) {
+                    titleEl.textContent = config[`event_${i}_title`] || defaultConfig[`event_${i}_title`];
+                    titleEl.style.fontSize = `${baseFontSize * 1.25}px`;
+                    titleEl.style.color = textColor;
+                    titleEl.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+                }
+                
+                if (descEl) {
+                    descEl.textContent = config[`event_${i}_description`] || defaultConfig[`event_${i}_description`];
+                    descEl.style.fontSize = `${baseFontSize}px`;
+                    descEl.style.color = textColor;
+                    descEl.style.fontFamily = `${fontFamily}, system-ui, -apple-system, sans-serif`;
+                }
+            }
+            
+            const imagePlaceholders = document.querySelectorAll('.image-placeholder');
+            imagePlaceholders.forEach(placeholder => {
+                placeholder.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${accentColor} 100%)`;
+            });
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [
+                    {
+                        get: () => config.background_color || defaultConfig.background_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.card_color || defaultConfig.card_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ card_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.text_color || defaultConfig.text_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.accent_color || defaultConfig.accent_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ accent_color: value });
+                            }
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: {
+                    get: () => config.font_family || defaultConfig.font_family,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ font_family: value });
+                        }
+                    }
+                },
+                fontSizeable: {
+                    get: () => config.font_size || defaultConfig.font_size,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ font_size: value });
+                        }
+                    }
+                }
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["timeline_title", config.timeline_title || defaultConfig.timeline_title],
+                ["login_title", config.login_title || defaultConfig.login_title],
+                ["login_subtitle", config.login_subtitle || defaultConfig.login_subtitle],
+                ["event_1_year", config.event_1_year || defaultConfig.event_1_year],
+                ["event_1_title", config.event_1_title || defaultConfig.event_1_title],
+                ["event_1_description", config.event_1_description || defaultConfig.event_1_description],
+                ["event_2_year", config.event_2_year || defaultConfig.event_2_year],
+                ["event_2_title", config.event_2_title || defaultConfig.event_2_title],
+                ["event_2_description", config.event_2_description || defaultConfig.event_2_description],
+                ["event_3_year", config.event_3_year || defaultConfig.event_3_year],
+                ["event_3_title", config.event_3_title || defaultConfig.event_3_title],
+                ["event_3_description", config.event_3_description || defaultConfig.event_3_description],
+                ["event_4_year", config.event_4_year || defaultConfig.event_4_year],
+                ["event_4_title", config.event_4_title || defaultConfig.event_4_title],
+                ["event_4_description", config.event_4_description || defaultConfig.event_4_description],
+                ["event_5_year", config.event_5_year || defaultConfig.event_5_year],
+                ["event_5_title", config.event_5_title || defaultConfig.event_5_title],
+                ["event_5_description", config.event_5_description || defaultConfig.event_5_description],
+                ["event_6_year", config.event_6_year || defaultConfig.event_6_year],
+                ["event_6_title", config.event_6_title || defaultConfig.event_6_title],
+                ["event_6_description", config.event_6_description || defaultConfig.event_6_description],
+                ["event_7_year", config.event_7_year || defaultConfig.event_7_year],
+                ["event_7_title", config.event_7_title || defaultConfig.event_7_title],
+                ["event_7_description", config.event_7_description || defaultConfig.event_7_description],
+                ["event_8_year", config.event_8_year || defaultConfig.event_8_year],
+                ["event_8_title", config.event_8_title || defaultConfig.event_8_title],
+                ["event_8_description", config.event_8_description || defaultConfig.event_8_description],
+                ["event_9_year", config.event_9_year || defaultConfig.event_9_year],
+                ["event_9_title", config.event_9_title || defaultConfig.event_9_title],
+                ["event_9_description", config.event_9_description || defaultConfig.event_9_description]
+            ]);
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities,
+                mapToEditPanelValues
+            });
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b8c14cd572f9888',t:'MTc2NzU0MzgxNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
